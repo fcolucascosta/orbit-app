@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { dateKey as formatDateKey, getHabitColor } from "@/lib/habits"
 import { createClient } from "@/lib/supabase/client"
 import { Calendar, Trophy, Zap, Target } from "lucide-react"
 
@@ -9,30 +10,6 @@ type Habit = {
     name: string
     color: string
 }
-
-const COLOR_PALETTE = [
-    { name: "neon-green", value: "#00FF94" },
-    { name: "neon-cyan", value: "#00F0FF" },
-    { name: "electric-blue", value: "#2979FF" },
-    { name: "deep-purple", value: "#651FFF" },
-    { name: "neon-violet", value: "#D500F9" },
-    { name: "hot-pink", value: "#FF00E6" },
-    { name: "bright-red", value: "#FF1744" },
-    { name: "neon-orange", value: "#FF6D00" },
-    { name: "bright-yellow", value: "#FFD600" },
-    { name: "lime", value: "#C6FF00" },
-    // 10 New Neon Colors
-    { name: "cyber-grape", value: "#9D00FF" },
-    { name: "toxic-green", value: "#39FF14" },
-    { name: "laser-lemon", value: "#FFFF00" },
-    { name: "plasma-blue", value: "#00BFFF" },
-    { name: "hacker-green", value: "#00FF00" },
-    { name: "synth-pink", value: "#FF0090" },
-    { name: "flux-amber", value: "#FFBF00" },
-    { name: "ultraviolet", value: "#7F00FF" },
-    { name: "radioactive-teal", value: "#00FFEF" },
-    { name: "matrix-red", value: "#FF003C" },
-]
 
 export function HabitAnalytics({ habitId }: { habitId: string }) {
     const supabase = createClient()
@@ -100,7 +77,7 @@ export function HabitAnalytics({ habitId }: { habitId: string }) {
         // Check backwards for current streak
         let d = new Date(today)
         while (true) {
-            const key = d.toISOString().split('T')[0]
+            const key = formatDateKey(d)
             if (dates.has(key)) {
                 current++
                 d.setDate(d.getDate() - 1)
@@ -151,14 +128,14 @@ export function HabitAnalytics({ habitId }: { habitId: string }) {
         for (let i = 0; i < 7; i++) {
             const day = new Date(today)
             day.setDate(today.getDate() - i)
-            const key = day.toISOString().split("T")[0]
+            const key = formatDateKey(day)
             if (dates.has(key)) last7Days++
         }
 
         for (let i = 0; i < 30; i++) {
             const day = new Date(today)
             day.setDate(today.getDate() - i)
-            const key = day.toISOString().split("T")[0]
+            const key = formatDateKey(day)
             if (dates.has(key)) last30Days++
         }
 
@@ -179,7 +156,7 @@ export function HabitAnalytics({ habitId }: { habitId: string }) {
             for (let dayOffset = 0; dayOffset < 7; dayOffset++) {
                 const day = new Date(startOfWeek)
                 day.setDate(startOfWeek.getDate() + dayOffset)
-                const key = day.toISOString().split("T")[0]
+                const key = formatDateKey(day)
                 if (dates.has(key)) {
                     weekHasCompletion = true
                     break
@@ -221,50 +198,50 @@ export function HabitAnalytics({ habitId }: { habitId: string }) {
     }
 
     const weeks = generateWeeks()
-    const habitColor = COLOR_PALETTE.find(c => c.name === habit?.color)?.value || "#10b981"
+    const habitColor = getHabitColor(habit?.color ?? "")?.value ?? "#10b981"
 
     if (loading) {
         return (
             <div className="h-96 flex items-center justify-center text-neutral-500 font-medium">
-                <span className="animate-pulse">LOADING ANALYTICS...</span>
+                <span className="animate-pulse">Carregando histórico…</span>
             </div>
         )
     }
 
     return (
-        <div className="text-white p-6 font-sans">
-            <h2 className="text-2xl font-bold uppercase tracking-tighter mb-8" style={{ color: habitColor }}>
+        <div className="text-white p-3 sm:p-6">
+            <h2 className="mb-3 [overflow-wrap:anywhere] text-xl font-semibold sm:mb-6 sm:text-2xl" style={{ color: habitColor }}>
                 {habit?.name}
             </h2>
 
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
-                <StatCard label="CURRENT STREAK" value={`${stats.currentStreak} DAYS`} icon={<Zap size={20} />} color={habitColor} />
-                <StatCard label="LONGEST STREAK" value={`${stats.longestStreak} DAYS`} icon={<Trophy size={20} />} />
-                <StatCard label="TOTAL DAYS" value={stats.totalDays} icon={<Calendar size={20} />} />
-                <StatCard label="COMPLETION RATE" value={`${stats.completionRate}%`} icon={<Target size={20} />} />
+            <div className="mb-2 grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-4">
+                <StatCard label="Sequência atual" value={`${stats.currentStreak} dias`} icon={<Zap size={20} />} color={habitColor} />
+                <StatCard label="Maior sequência" value={`${stats.longestStreak} dias`} icon={<Trophy size={20} />} />
+                <StatCard label="Dias marcados" value={stats.totalDays} icon={<Calendar size={20} />} />
+                <StatCard label="Conclusão" value={`${stats.completionRate}%`} icon={<Target size={20} />} />
             </div>
 
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-16">
-                <StatCard label="LAST 7 DAYS" value={`${insights.last7Days}/7`} icon={<Zap size={18} />} color={habitColor} />
-                <StatCard label="LAST 30 DAYS" value={`${insights.last30Days}/30`} icon={<Target size={18} />} />
-                <StatCard label="BEST DAY" value={insights.bestWeekday} icon={<Calendar size={18} />} />
-                <StatCard label="ACTIVE WEEKS (12)" value={`${insights.activeWeeks}/12`} icon={<Trophy size={18} />} />
+            <div className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-4">
+                <StatCard label="Últimos 7 dias" value={`${insights.last7Days}/7`} icon={<Zap size={18} />} color={habitColor} />
+                <StatCard label="Últimos 30 dias" value={`${insights.last30Days}/30`} icon={<Target size={18} />} />
+                <StatCard label="Melhor dia" value={insights.bestWeekday} icon={<Calendar size={18} />} />
+                <StatCard label="Semanas ativas" value={`${insights.activeWeeks}/12`} icon={<Trophy size={18} />} />
             </div>
 
             <div className="mb-4">
-                <div className="flex items-end justify-between mb-8">
-                    <h3 className="text-xl font-bold uppercase tracking-wider">YEAR OVERVIEW</h3>
-                    <div className="flex gap-6 text-xs text-neutral-500 font-medium">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-base font-semibold">Visão do ano</h3>
+                    <div className="flex gap-3 text-xs text-neutral-400 font-medium">
                         <div className="flex items-center gap-2">
-                            <div className="w-4 h-4 bg-neutral-900 border border-neutral-800 rounded-none"></div> LESS
+                            <div className="w-4 h-4 bg-neutral-900 border border-neutral-800 rounded-none"></div> Pendente
                         </div>
                         <div className="flex items-center gap-2">
-                            <div className="w-4 h-4 rounded-none" style={{ backgroundColor: habitColor }}></div> MORE
+                            <div className="w-4 h-4 rounded-none" style={{ backgroundColor: habitColor }}></div> Feito
                         </div>
                     </div>
                 </div>
 
-                <div className="w-full pb-4 overflow-x-auto">
+                <div className="w-full overflow-x-auto pb-2 pt-6">
                     <div className="flex w-full min-w-[800px] md:min-w-0">
                         <div className="flex flex-1 w-full gap-[3px]">
                             {weeks.map((week, weekIndex) => {
@@ -278,7 +255,7 @@ export function HabitAnalytics({ habitId }: { habitId: string }) {
                                             </div>
                                         )}
                                         {week.map((date) => {
-                                            const dateKey = date.toISOString().split('T')[0]
+                                            const dateKey = formatDateKey(date)
                                             const isCompleted = completions.has(dateKey)
                                             const isCurrentYear = date.getFullYear() === new Date().getFullYear()
 
@@ -309,12 +286,12 @@ export function HabitAnalytics({ habitId }: { habitId: string }) {
 
 function StatCard({ label, value, icon, color }: { label: string, value: string | number, icon: React.ReactNode, color?: string }) {
     return (
-        <div className="border-2 border-neutral-800 p-6 flex flex-col justify-between h-36 transition-colors hover:border-neutral-600 group rounded-none bg-card">
-            <div className="flex justify-between items-start mb-2 opacity-60 group-hover:opacity-100 transition-opacity">
-                <span className="text-xs font-bold uppercase tracking-widest">{label}</span>
-                <span>{icon}</span>
+        <div className="flex min-h-[4.5rem] min-w-0 flex-col justify-between gap-1 rounded-lg border border-neutral-800 bg-card p-2.5 sm:p-4">
+            <div className="flex items-start justify-between gap-1 text-neutral-400">
+                <span className="text-xs font-medium leading-snug">{label}</span>
+                <span aria-hidden="true" className="shrink-0 [&_svg]:size-3.5 sm:[&_svg]:size-5">{icon}</span>
             </div>
-            <div className="text-3xl lg:text-4xl font-bold uppercase tracking-tighter truncate" style={{ color: color || 'white' }}>
+            <div className="break-words text-base font-semibold leading-tight tabular-nums sm:text-2xl" style={{ color: color || 'white' }}>
                 {value}
             </div>
         </div>
