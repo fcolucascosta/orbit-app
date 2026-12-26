@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { Space_Grotesk } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import './globals.css'
@@ -11,8 +11,18 @@ export const metadata: Metadata = {
   generator: 'v0.app',
   icons: {
     icon: '/logomarca.svg',
-    apple: '/logomarca.svg',
+    apple: { url: '/apple-touch-icon.png', sizes: '180x180' },
   },
+  appleWebApp: {
+    capable: true,
+    title: 'Orbit',
+    statusBarStyle: 'black',
+  },
+}
+
+export const viewport: Viewport = {
+  themeColor: '#111111',
+  colorScheme: 'dark',
 }
 
 export default function RootLayout({
