@@ -116,6 +116,31 @@
   touch-action: manipulation;
 }
 
+@media (display-mode: standalone) {
+  .orbit-shell {
+    --orbit-header-padding: 0.25rem;
+    --orbit-header-safe-top: env(safe-area-inset-top, 0px);
+    --orbit-header-height: calc(2.75rem + 2 * var(--orbit-header-padding) + 1px + var(--orbit-header-safe-top));
+    padding-top: var(--orbit-header-height);
+  }
+
+  /* WebKit uses a full-width opaque top edge to color the system bar. */
+  .orbit-header {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 10;
+    height: var(--orbit-header-height);
+    padding-top: calc(var(--orbit-header-padding) + var(--orbit-header-safe-top));
+    padding-bottom: var(--orbit-header-padding);
+  }
+}
+
+@media (display-mode: standalone) and (min-width: 768px) {
+  .orbit-shell {
+    --orbit-header-padding: 0.75rem;
+  }
+}
+
 .orbit-tabbar {
   padding-bottom: max(0.375rem, env(safe-area-inset-bottom));
 }
