@@ -1,0 +1,70 @@
+name: Orbit iOS
+
+on:
+  push:
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios.yml"
+  pull_request:
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: orbit-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Generate Xcode project
+        run: |
+          xcodebuild -version
+          brew install xcodegen
+          cd ios
+          xcodegen generate
+      - name: Verify habit and calendar logic
+        run: |
+          mkdir -p build
+          xcrun swiftc ios/Shared/OrbitDay.swift ios/Tests/OrbitDayChecks.swift -o build/orbit-day-checks
+          build/orbit-day-checks
+      - name: Build for iPhone simulator
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/Orbit.xcodeproj -scheme Orbit -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios-simulator \
+            CODE_SIGNING_ALLOWED=NO build | tee build/simulator.log
+      - name: Build and package unsigned iPhone IPA
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/Orbit.xcodeproj -scheme Orbit -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build/ios-device \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build | tee build/device.log
+          app=build/ios-device/Build/Products/Release-iphoneos/Orbit.app
+          extension="$app/PlugIns/OrbitWidgets.appex"
+          test -f "$app/Supabase.plist"
+          test -f "$extension/Supabase.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :NSExtension:NSExtensionPointIdentifier' "$extension/Info.plist")" = "com.apple.widgetkit-extension"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$extension/Info.plist")" = "dev.lucas.orbit.widgets"
+          test "$(xcrun lipo -archs "$app/Orbit")" = arm64
+          test "$(xcrun lipo -archs "$extension/OrbitWidgets")" = arm64
+          mkdir -p build/ipa/Payload build/dist
+          ditto "$app" build/ipa/Payload/Orbit.app
+          (cd build/ipa && ditto -c -k --keepParent Payload ../dist/Orbit-unsigned.ipa)
+          unzip -tq build/dist/Orbit-unsigned.ipa
+          (cd build/dist && shasum -a 256 Orbit-unsigned.ipa > Orbit-unsigned.ipa.sha256)
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Orbit-iPhone-unsigned
+          path: build/dist/
+          if-no-files-found: error
+          retention-days: 14
