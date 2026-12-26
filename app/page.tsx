@@ -54,6 +54,7 @@ export default function HabitTracker() {
   const [loadError, setLoadError] = useState(false)
   const [todayKey, setTodayKey] = useState(() => formatDateKey(new Date()))
   const [daysBack, setDaysBack] = useState(0)
+  const [activeCell, setActiveCell] = useState<{ habitId: string; date: string } | null>(null)
   const [editor, setEditor] = useState<Habit | "new" | null>(null)
   const [editorBusy, setEditorBusy] = useState(false)
   const editorLock = useRef(false)
@@ -424,8 +425,23 @@ export default function HabitTracker() {
               onCreate={() => setEditor("new")}
             />
           ) : (
-            <section className="mx-auto max-w-screen-2xl px-3 py-3 md:p-6" aria-label="Histórico de hábitos">
-              <div className="mb-3 flex items-center justify-between gap-2">
+            <section className="mx-auto max-w-screen-2xl px-3 py-3 md:px-8 md:py-8" aria-label="Histórico de hábitos">
+              <div className="hidden md:mb-7 md:flex md:items-end md:justify-between md:gap-6">
+                <div>
+                  <p className="mb-2 text-sm capitalize text-neutral-400">{mobileDate.format(today)}</p>
+                  <h2 className="text-3xl font-semibold tracking-tight">{showArchived ? "Hábitos arquivados" : "Seus hábitos"}</h2>
+                </div>
+                {!showArchived && activeHabits.length > 0 && (
+                  <div className="min-w-56 rounded-xl border border-neutral-800 bg-card px-5 py-4">
+                    <div className="flex items-center justify-between gap-5 text-sm">
+                      <span className="text-neutral-400">Concluídos hoje</span>
+                      <span className="font-semibold tabular-nums text-green-300">{todayItems.filter((item) => item.status === "done").length} / {activeHabits.length}</span>
+                    </div>
+                    <progress className="orbit-progress mt-3 block h-1.5 w-full" max={activeHabits.length} value={todayItems.filter((item) => item.status === "done").length} aria-label="Hábitos concluídos hoje" />
+                  </div>
+                )}
+              </div>
+              <div className="mb-3 flex items-center justify-between gap-2 md:mb-0 md:rounded-t-xl md:border md:border-neutral-800 md:bg-card md:px-5 md:py-3">
                 <h2 className="min-w-0 text-base font-semibold md:text-lg">{showArchived ? "Arquivados" : "Histórico"}</h2>
                 <div className="flex shrink-0 items-center gap-1">
                   <button
@@ -448,13 +464,13 @@ export default function HabitTracker() {
                   {showArchived ? "Nenhum hábito arquivado" : "Crie um hábito para ver o histórico aqui"}
                 </p>
               ) : (
-                <div className="orbit-grid" style={{ "--orbit-columns": displayDays.length } as React.CSSProperties}>
-                  <div aria-hidden="true" />
+                <div className="orbit-grid md:rounded-b-xl md:border md:border-t-0 md:border-neutral-800 md:bg-[#151515] md:p-4" style={{ "--orbit-columns": displayDays.length } as React.CSSProperties} onMouseLeave={() => setActiveCell(null)}>
+                  <div className="flex items-center px-3 text-xs font-medium uppercase tracking-wider text-neutral-400"><span className="hidden md:inline">Hábito</span></div>
                   {displayDays.map((date) => {
                     const key = formatDateKey(date)
                     const label = formatDateDisplay(date)
                     return (
-                      <div key={key} aria-current={key === todayKey ? "date" : undefined} className={`grid content-center rounded-md text-center text-xs ${key === todayKey ? "bg-green-400/10 text-green-200" : "text-neutral-300"}`}>
+                      <div key={key} aria-current={key === todayKey ? "date" : undefined} data-highlighted={activeCell?.date === key || undefined} className={`orbit-date grid content-center rounded-md text-center text-xs ${key === todayKey ? "bg-green-400/10 text-green-200" : "text-neutral-300"}`}>
                         <span className="text-[0.6875rem]">{label.dayName}</span>
                         <span className="text-sm font-semibold tabular-nums">{label.day}</span>
                         <span className="text-[0.6875rem]">{label.month}</span>
@@ -472,7 +488,8 @@ export default function HabitTracker() {
                           onDragEnd={() => setDraggedHabit(null)}
                           onDragOver={(event) => { if (draggedHabit) event.preventDefault() }}
                           onDrop={(event) => { event.preventDefault(); void handleDrop(habit.id) }}
-                          className="flex min-h-12 min-w-0 items-center rounded-md bg-card"
+                          data-highlighted={activeCell?.habitId === habit.id || undefined}
+                          className="orbit-habit-label flex min-h-12 min-w-0 items-center rounded-md bg-card"
                         >
                           <span className="hidden cursor-grab px-1.5 text-neutral-500 md:block" aria-hidden="true"><GripVertical size={16} /></span>
                           <button aria-label={`Ver histórico de ${habit.name}`} onClick={() => setSelectedHabitId(habit.id)} className="flex min-h-11 min-w-0 flex-1 items-center gap-1.5 px-1.5 text-left text-sm">
@@ -497,7 +514,13 @@ export default function HabitTracker() {
                               aria-pressed={status === "done"}
                               aria-busy={isSaving}
                               title={title}
-                              className={`grid min-h-12 min-w-0 place-items-center rounded-md border border-transparent disabled:opacity-60 ${key === todayKey ? "border-green-400/40" : ""}`}
+                              data-row-highlighted={activeCell?.habitId === habit.id || undefined}
+                              data-column-highlighted={activeCell?.date === key || undefined}
+                              data-cell-active={activeCell?.habitId === habit.id && activeCell.date === key || undefined}
+                              onMouseEnter={() => setActiveCell({ habitId: habit.id, date: key })}
+                              onFocus={() => setActiveCell({ habitId: habit.id, date: key })}
+                              onBlur={() => setActiveCell(null)}
+                              className={`orbit-cell grid min-h-12 min-w-0 place-items-center rounded-md border border-transparent disabled:opacity-60 ${key === todayKey ? "border-green-400/40" : ""}`}
                               style={{ backgroundColor: getStreakColor(habit, key) }}
                             >
                               {status === "skipped" && <span className="h-0.5 w-2 rounded bg-neutral-300" aria-hidden="true" />}
