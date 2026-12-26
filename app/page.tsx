@@ -357,7 +357,7 @@ export default function HabitTracker() {
     <>
       <Toaster theme="dark" richColors position="bottom-center" mobileOffset={{ bottom: "4.25rem" }} />
       <div lang="pt-BR" className="orbit-shell flex h-dvh flex-col overflow-hidden bg-background text-white">
-        <header className="flex shrink-0 items-center justify-between gap-2 border-b border-neutral-800 px-3 py-1 md:px-6 md:py-3">
+        <header className="orbit-header flex shrink-0 items-center justify-between gap-2 border-b border-neutral-800 bg-background px-3 py-1 md:px-6 md:py-3">
           <div className="flex items-center gap-2">
             <img src="/logomarca.svg" alt="" width={30} height={30} />
             <h1 className="text-xl font-semibold tracking-tight">Orbit</h1>
