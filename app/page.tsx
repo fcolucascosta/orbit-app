@@ -54,6 +54,8 @@ export default function HabitTracker() {
   const [loadError, setLoadError] = useState(false)
   const [todayKey, setTodayKey] = useState(() => formatDateKey(new Date()))
   const [daysBack, setDaysBack] = useState(0)
+  const [desktopDays, setDesktopDays] = useState<7 | 14 | 30>(7)
+  const gridScroller = useRef<HTMLDivElement>(null)
   const [activeCell, setActiveCell] = useState<{ habitId: string; date: string } | null>(null)
   const [editor, setEditor] = useState<Habit | "new" | null>(null)
   const [editorBusy, setEditorBusy] = useState(false)
@@ -75,7 +77,7 @@ export default function HabitTracker() {
   const statuses = useMemo(() => indexHabitDays(completions, skips, pending), [completions, skips, pending])
   const showGrid = !isMobile || mobileView === "history"
   const shades = useMemo(() => showGrid ? streakShades(habits, days, statuses) : null, [showGrid, habits, days, statuses])
-  const visibleDays = isMobile ? 3 : 11
+  const visibleDays = isMobile ? 3 : desktopDays
   const useWeek = !isMobile && viewMode === "week"
   const maxDaysBack = historyDays - visibleDays + 1
   const currentDaysBack = Math.min(daysBack, maxDaysBack)
@@ -91,6 +93,29 @@ export default function HabitTracker() {
     screen.addEventListener("change", update)
     return () => screen.removeEventListener("change", update)
   }, [])
+
+  useEffect(() => {
+    const scroller = gridScroller.current
+    if (scroller) scroller.scrollLeft = scroller.scrollWidth
+  }, [desktopDays, isMobile, loading, showArchived, viewMode])
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("orbit-desktop-days")
+      if (saved === "7" || saved === "14" || saved === "30") setDesktopDays(Number(saved) as 7 | 14 | 30)
+    } catch {
+      // The default remains available when browser storage is disabled.
+    }
+  }, [])
+
+  const changeDesktopDays = (days: 7 | 14 | 30) => {
+    setDesktopDays(days)
+    try {
+      window.localStorage.setItem("orbit-desktop-days", String(days))
+    } catch {
+      // Keep the selection for this session.
+    }
+  }
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>
@@ -444,6 +469,21 @@ export default function HabitTracker() {
               <div className="mb-3 flex items-center justify-between gap-2 md:mb-0 md:rounded-t-xl md:border md:border-neutral-800 md:bg-card md:px-4 md:py-1">
                 <h2 className="min-w-0 text-base font-semibold md:text-lg">{showArchived ? "Arquivados" : "Histórico"}</h2>
                 <div className="flex shrink-0 items-center gap-1">
+                  {!isMobile && !useWeek && (
+                    <label className="mr-2 flex items-center gap-2 text-sm text-neutral-400">
+                      <span className="hidden lg:inline">Exibir</span>
+                      <select
+                        aria-label="Quantidade de dias"
+                        value={desktopDays}
+                        onChange={(event) => changeDesktopDays(Number(event.target.value) as 7 | 14 | 30)}
+                        className="min-h-11 rounded-lg border border-neutral-800 bg-card px-2 text-sm text-neutral-200"
+                      >
+                        <option value={7}>7 dias</option>
+                        <option value={14}>14 dias</option>
+                        <option value={30}>30 dias</option>
+                      </select>
+                    </label>
+                  )}
                   <button
                     className="grid size-11 place-items-center rounded-lg border border-neutral-800 disabled:opacity-35"
                     onClick={() => handleScroll("left")} disabled={isAtStart} aria-label="Período anterior"
@@ -464,8 +504,9 @@ export default function HabitTracker() {
                   {showArchived ? "Nenhum hábito arquivado" : "Crie um hábito para ver o histórico aqui"}
                 </p>
               ) : (
-                <div className="orbit-grid md:rounded-b-xl md:border md:border-t-0 md:border-neutral-800 md:bg-[#151515] md:p-3" style={{ "--orbit-columns": displayDays.length } as React.CSSProperties} onMouseLeave={() => setActiveCell(null)}>
-                  <div className="flex items-center px-3 text-xs font-medium uppercase tracking-wider text-neutral-400"><span className="hidden md:inline">Hábito</span></div>
+                <div ref={gridScroller} className="md:overflow-x-auto md:rounded-b-xl md:border md:border-t-0 md:border-neutral-800 md:bg-[#151515] md:p-3">
+                <div className="orbit-grid" style={{ "--orbit-columns": displayDays.length } as React.CSSProperties} onMouseLeave={() => setActiveCell(null)}>
+                  <div className="orbit-grid-label flex items-center px-3 text-xs font-medium uppercase tracking-wider text-neutral-400"><span className="hidden md:inline">Hábito</span></div>
                   {displayDays.map((date) => {
                     const key = formatDateKey(date)
                     const label = formatDateDisplay(date)
@@ -533,12 +574,13 @@ export default function HabitTracker() {
                       </div>
                     )
                   })}
-                  <span className="mt-1 px-1 text-xs text-neutral-400">Feitos</span>
+                  <span className="orbit-grid-label mt-1 px-1 text-xs text-neutral-400">Feitos</span>
                   {displayDays.map((date) => {
                     const key = formatDateKey(date)
                     const count = displayedHabits.filter((habit) => isHabitCompleted(habit.id, key)).length
                     return <span key={key} className="mt-1 text-center text-xs text-neutral-400 tabular-nums">{count || "–"}</span>
                   })}
+                </div>
                 </div>
               )}
             </section>
