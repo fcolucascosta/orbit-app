@@ -158,12 +158,24 @@
 
 @media (min-width: 768px) {
   .orbit-grid {
-    grid-template-columns: minmax(15rem, 21rem) repeat(var(--orbit-columns), minmax(0, 1fr));
+    grid-template-columns: minmax(15rem, 21rem) repeat(var(--orbit-columns), minmax(2.75rem, 1fr));
     gap: 0.25rem;
+    min-width: calc(15rem + var(--orbit-columns) * 3rem);
   }
 
   .orbit-date {
     min-height: 3rem;
+  }
+
+  .orbit-habit-label,
+  .orbit-grid-label {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+  }
+
+  .orbit-grid-label {
+    background: #151515;
   }
 
   .orbit-habit-label,
